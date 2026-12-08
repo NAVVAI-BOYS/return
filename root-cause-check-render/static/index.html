@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Root Cause Check · Returnalyze</title>
+<style>
+:root{
+  --brand:#72f5ca; --brand-dark:#1d7a5c; --ink:#16181d; --muted:#5a6070; --page:#ffffff; --panel:#eef2fb;
+  --line:#dde3ef; --accent:#2850c1; --accent-soft:#e8edfb; --warn:#b45309; --warn-soft:#fff6e8; --blue:#4895f7; --band:#a0b8e7;
+  --shadow:0 12px 32px rgba(16,24,40,.16);
+  --head:"Poppins","Avenir Next","Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+  --body:"Poppins","Avenir Next","Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.hidden{display:none !important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+a{color:var(--accent)}
+h1,h2,h3,h4{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-height:1.12;margin:0 0 .5em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--ink);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:68px;flex-wrap:wrap}
+.lock{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-size:25px;letter-spacing:-.02em;text-decoration:none;color:#fff}
+.lock small{font-weight:600;font-size:14px;color:#aeb6c6;letter-spacing:0;margin-left:6px}
+.pnav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.pnav button,.tbtn{border:0;background:transparent;font:600 13px var(--body);color:#fff;padding:8px 7px;border-radius:999px;cursor:pointer}
+.pnav button:hover,.tbtn:hover{background:#2d323c}
+.tools{display:flex;gap:2px}
+body.inreport .lock small{display:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:var(--brand);color:var(--ink);font:800 19px var(--head);padding:18px 40px;min-height:56px;cursor:pointer;box-shadow:0 8px 20px rgba(114,245,202,.35);transition:transform .15s,box-shadow .15s;text-decoration:none}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(114,245,202,.5)}
+.btn.line{background:transparent;color:#fff;border:2px solid #fff;box-shadow:none}
+.btn.line:hover{background:rgba(255,255,255,.1)}
+.btn.ghost{background:#fff;border:2px solid var(--line);box-shadow:none;font-size:16px;padding:12px 22px;min-height:46px}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff;box-shadow:none}
+
+/* home: styled to returnalyze.com */
+.herodark{background:radial-gradient(circle at 1px 1px,rgba(72,149,247,.35) 1.4px,transparent 1.6px) 0 0/22px 22px,linear-gradient(135deg,#12151c 0%,#1d2330 55%,#263046 100%);color:#fff;padding:64px 0 120px}
+.herogrid{display:grid;grid-template-columns:1.35fr 1fr;gap:40px;align-items:center}
+.pilltag{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;letter-spacing:.08em;margin-bottom:22px;color:#cfe0ff}
+.herodark h1{font-size:50px;text-transform:uppercase;line-height:1.04;letter-spacing:-.01em;color:#fff;font-weight:800;margin-bottom:20px}
+.sub{font-size:20px;color:#dfe5f0;max-width:640px;margin:0 0 30px}
+.herobtns{display:flex;gap:12px;flex-wrap:wrap}
+.meta{color:#aeb6c6;font-size:15px;margin:16px 0 0}
+.floats{position:relative;min-height:400px}
+.fcard{position:absolute;background:#fff;color:var(--ink);border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.35);padding:18px 20px;width:250px}
+.fcard .k{font-size:13px;font-weight:700;color:#5ba166;display:block}
+.fcard b{font-size:20px;font-weight:800;display:block;line-height:1.2;margin-top:2px}
+.fcard s{color:#9aa1ad;text-decoration:line-through}
+.fcard.a{top:0;left:0}
+.fcard.b{top:104px;left:70px}
+.fcard.c{top:262px;left:10px;border:2px solid var(--brand)}
+.fcard .act{display:inline-block;margin-top:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:5px 12px}
+.bandsec{background:var(--band);padding:0 0 50px}
+.bandsec .wrap>.figcard{margin-top:-90px}
+.figcard{margin:0 0 10px;border-radius:24px;padding:22px 22px 16px;background:#fff;box-shadow:var(--shadow)}
+.figtop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.count{font-family:var(--head);font-weight:800;font-size:46px;line-height:1}
+.count small{font-size:18px;font-weight:600;color:var(--muted);margin-left:6px}
+.figlab{font-weight:600;color:var(--muted);font-size:15px}
+#heroHost svg{width:100%;height:auto;display:block}
+.slide{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.slide label{font-weight:700;font-size:15px}
+input[type=range]{flex:1;min-width:200px;accent-color:var(--accent);height:32px}
+.cap{font-size:19px;font-weight:700;margin:14px 0 0;line-height:1.4}
+.cap .acc{display:block;color:var(--accent)}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+.c3{background:#fff;border-radius:20px;padding:22px;box-shadow:0 6px 18px rgba(16,24,40,.08)}
+.c3 .k{font-size:13px;font-weight:700;color:#5ba166}
+.c3 h3{font-size:19px;margin-top:4px}
+.c3 p{margin:0;font-size:16px;color:#333}
+.hand{border-left:5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:16px 20px;margin:0 0 14px}
+.bandsec .hand{background:#fff}
+.constraint{color:#26304a;font-size:15px;margin:0 0 26px}
+.bandsec .meta{color:#26304a}
+
+/* quiz */
+.qwrap{max-width:780px;margin:0 auto;padding:40px 24px 80px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+.qmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;font-weight:700;margin:10px 0 26px}
+.live{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;margin:-12px 0 22px;font-size:15px}
+.live b{color:var(--brand);font-size:20px}
+.kbd{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:10px}
+.qarea{color:var(--accent);font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+#qPrompt{font-size:32px;margin:6px 0 10px}
+#qHelp{color:var(--muted);margin:0 0 18px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 10px;font:600 17px var(--body);color:var(--ink);cursor:pointer;min-height:56px;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--ink)}
+.opt.picked{border-color:var(--brand-dark);background:var(--accent-soft)}
+.opt.ns{border-style:dashed;color:var(--muted);font-weight:500}
+.pill{font-size:12px;font-weight:800;background:var(--brand-dark);color:#fff;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;font-weight:700;margin:22px 0 12px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.own label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.ownrow{display:flex;gap:10px;align-items:flex-start}
+.ownrow textarea{flex:1;min-height:64px;border:2px solid var(--line);border-radius:12px;padding:12px;font:16px var(--body);resize:vertical}
+.ownrow textarea:focus{border-color:var(--ink);outline:none}
+.speak{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font:700 15px var(--body);cursor:pointer;min-height:48px;white-space:nowrap}
+.speak:hover{border-color:var(--ink)}
+.speak.live{background:var(--warn-soft);border-color:var(--warn)}
+.rule{font-size:14px;color:var(--muted);margin:8px 0 18px}
+.qnav{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+.lead input{width:100%;border:2px solid var(--line);border-radius:12px;padding:14px;font:17px var(--body);margin:6px 0 14px;min-height:50px}
+.lead input:focus{border-color:var(--ink);outline:none}
+.lead label{font-weight:700;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.err{color:#a32020;font-weight:700;font-size:15px;min-height:22px}
+.fine{color:var(--muted);font-size:14px}
+
+/* report */
+#report{padding-bottom:0}
+.rhead{background:var(--ink);color:#fff;padding:44px 0 40px}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+.rhead h1{font-size:44px;margin:8px 0 6px;color:#fff}
+.prep{color:#c9ced4;margin:0 0 26px}
+.scoreline{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.bigscore{font-family:var(--head);font-weight:900;font-size:80px;line-height:.9}
+.bigscore small{display:block;font-size:14px;font-weight:700;color:#c9ced4;letter-spacing:.02em;margin-top:8px}
+.vname{font-family:var(--head);font-weight:900;font-size:30px;color:var(--brand);margin:0 0 6px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:28px 0 12px}
+.rung{border:2px solid #4a5058;border-radius:12px;padding:12px;font-size:14px;color:#dfe3e7;position:relative}
+.rung b{display:block;color:#fff;font-size:15px}
+.rung .rg{font-size:12px;font-weight:800;color:#9aa3ad}
+.rung.you{border-color:var(--brand);background:rgba(114,245,202,.12)}
+.youtag{display:inline-block;background:var(--brand);color:var(--ink);font-weight:900;font-size:12px;border-radius:99px;padding:2px 9px;margin-top:6px}
+.hnote{color:#c9ced4;font-size:14px;margin:6px 0 0}
+.walk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:28px 0 8px}
+.wc{background:var(--panel);border:2px solid transparent;border-radius:14px;padding:14px;cursor:pointer;text-align:left;font:15px var(--body);color:var(--ink)}
+.wc:hover{border-color:var(--ink)}
+.wc .k{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+.wc b{display:block;font-family:var(--head);font-size:17px;margin:4px 0}
+.part{padding:54px 0 10px;border-top:1px solid var(--line);scroll-margin-top:80px}
+.plabel{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.part h2{font-size:38px;margin:6px 0 10px}
+.lede{font-size:18px;color:#3a414a;max-width:820px}
+.box{background:var(--panel);border-radius:16px;padding:20px 24px;margin:20px 0}
+.box h3{font-size:20px}
+.box ul{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.tile{border:2px solid var(--line);border-radius:16px;padding:18px}
+.tile b{display:block;font-family:var(--head);font-weight:900;font-size:36px;line-height:1.05}
+.tile span{font-size:14px;color:var(--muted)}
+.seatcard{border:2px solid var(--brand);border-radius:16px;padding:20px 24px;margin:18px 0}
+.scale{margin:14px 0 8px}
+.srow{display:grid;grid-template-columns:200px 1fr 48px;gap:14px;align-items:center;padding:8px 0}
+.srow.shead{padding:0 0 4px}
+.sname{font-weight:700;font-size:15px}
+.sweak .sname{font-weight:900}
+.stag{display:block;font-size:12px;font-weight:800;color:var(--warn)}
+.strack{position:relative;height:16px;border-radius:99px;overflow:visible}
+.strack.bare{height:40px}
+.bseg{position:absolute;top:0;bottom:0;border-right:2px solid #fff}
+.bseg:nth-child(1){background:#f3d9c9;border-radius:99px 0 0 99px}
+.bseg:nth-child(2){background:#f2ead2}
+.bseg:nth-child(3){background:#dcefe2}
+.bseg:nth-child(4){background:#bfe6cc;border-radius:0 99px 99px 0}
+.bz{position:absolute;bottom:0;font-size:12px;font-weight:800;line-height:1.2;padding:0 4px;color:var(--muted)}
+.bz i{display:block;font-style:normal;font-weight:600;font-size:11px}
+.bz.byou{color:var(--ink)}
+.snext{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed var(--ink)}
+.sdot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 0 0 1px var(--ink)}
+.sweak .sdot{width:24px;height:24px;margin:-12px 0 0 -12px;background:var(--warn);box-shadow:0 0 0 2px var(--warn)}
+.sval{font-family:var(--head);font-weight:900;font-size:20px;text-align:right}
+.sread{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin:10px 0 0}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.acard{border:2px solid var(--line);border-radius:16px;padding:16px 18px}
+.ahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ahead h4{font-size:18px;margin:0}
+.acard .sc{font-family:var(--head);font-weight:900;font-size:28px}
+.anch{font-size:13px;color:var(--muted);background:var(--panel);border-radius:10px;padding:8px 12px;margin:0 0 8px}
+.aband{font-size:13px;font-weight:800;color:var(--accent)}
+.awhat{font-size:14px;color:var(--muted);margin:4px 0 8px}
+.arow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.ascore{font-weight:800;white-space:nowrap}
+.aans small{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-bottom:2px}
+.gchip{font-style:normal;font-size:11px;font-weight:800;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:1px 7px;margin-left:4px}
+.na{font-size:13px;font-weight:800;color:var(--warn)}
+.move{border-left:5px solid var(--brand-dark);background:var(--accent-soft);border-radius:12px;padding:16px 20px;margin:20px 0}
+.handoff{color:var(--muted);font-style:italic;margin:24px 0 0}
+.sum{border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.sumrow{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sumrow:last-child{border-bottom:0}
+.sumrow b{font-family:var(--head);font-size:20px}
+.dark{background:var(--ink);color:#fff;border-radius:18px;padding:26px 28px;margin:18px 0}
+.dark .fig{font-family:var(--head);font-weight:900;font-size:64px;line-height:1;color:var(--brand)}
+.lever{display:grid;grid-template-columns:220px 1fr 110px;gap:14px;align-items:center;margin:10px 0}
+.lever output{font-weight:800;text-align:right}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0}
+.mod{border:2px solid var(--line);border-radius:14px;padding:16px}
+.mod b{display:block;font-family:var(--head);font-size:17px;margin-bottom:4px}
+.mod .cv{font-size:13px;color:var(--muted);margin-top:6px}
+.gap{border:2px solid var(--line);border-radius:18px;padding:22px 24px;margin:18px 0;break-inside:avoid}
+.gap h3{font-size:22px}
+.gtag{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);margin-bottom:8px}
+.gf{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;margin:6px 0}
+.gf dt{font-weight:800;font-size:14px;color:var(--muted)}
+.gf dd{margin:0 0 6px}
+.words{background:var(--warn-soft);border-left:5px solid var(--warn);border-radius:10px;padding:12px 16px;margin:12px 0;font-style:italic}
+.phase{border:2px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+.phase .pt{display:inline-block;background:var(--ink);color:#fff;font-weight:800;font-size:12px;border-radius:99px;padding:3px 10px}
+.rc{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rc .h{font-weight:800}
+.apx dt{font-weight:800;margin-top:12px}
+.apx dd{margin:2px 0 0}
+.ribbon{background:var(--ink);color:#fff;padding:40px 0;margin-top:50px}
+.ribbon h2{color:#fff;font-size:32px}
+.ribbon .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.ribbon .btn.ghost{background:transparent;color:#fff;border-color:#4a5058}
+.foot{padding:26px 0 40px;color:var(--muted);font-size:14px}
+#chartHost svg{width:100%;height:auto}
+
+@media (max-width:860px){
+  .herodark h1{font-size:38px}
+  .herogrid{grid-template-columns:1fr}
+  .floats{display:none}
+  .cards3,.tiles{grid-template-columns:1fr}
+  .walk{grid-template-columns:1fr 1fr}
+  .areas{grid-template-columns:1fr}
+  .strip{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){
+  body{font-size:16px}
+  .wrap{padding:0 16px}
+  .herodark{padding:36px 0 100px}
+  .herodark h1{font-size:29px}
+  .herobtns .btn{width:100%}
+  .sub{font-size:17px}
+  .btn{width:100%;padding:16px 20px;font-size:18px}
+  .figcard{padding:14px 12px;border-radius:16px}
+  .count{font-size:36px}
+  .cap{font-size:16px}
+  #qPrompt{font-size:25px}
+  .ownrow{flex-direction:column}
+  .speak{width:100%}
+  .two{grid-template-columns:1fr}
+  .rhead h1{font-size:32px}
+  .scoreline{grid-template-columns:1fr}
+  .bigscore{font-size:64px}
+  .strip{grid-template-columns:1fr}
+  .walk{grid-template-columns:1fr}
+  .part h2{font-size:30px}
+  .srow{grid-template-columns:1fr 44px}
+  .srow .sname{grid-column:1 / -1}
+  .srow .strack{grid-column:1}
+  .srow.shead div:first-child,.srow.shead div:last-child{display:none}
+  .bz{font-size:10px}.bz i{font-size:9px}
+  .gf{grid-template-columns:1fr}
+  .rc{grid-template-columns:1fr}
+  .lever{grid-template-columns:1fr}
+  .lever output{text-align:left}
+  .dark .fig{font-size:48px}
+  .top{position:static}
+  .pnav{width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap}
+  .pnav button,.tbtn{white-space:nowrap}
+  .tools{width:100%}
+  .lock{font-size:20px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
+@media print{
+  #home,#quiz,#lead,.noprint,.top{display:none !important}
+  #report{display:block !important}
+  .gap,.acard,.phase,.box,.scale{break-inside:avoid}
+  .rhead,.dark,.ribbon{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .part{padding-top:24px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="lock" href="#" id="homeLink" aria-label="Returnalyze, The Root Cause Check">
+      <svg width="30" height="26" viewBox="0 0 30 26" role="img" aria-label="Dot mark"><g fill="#4895f7"><circle cx="4" cy="4" r="2.6"/><circle cx="12" cy="4" r="2.6" fill="#63c6f4"/><circle cx="20" cy="4" r="2.6" fill="#63c6f4"/><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6" fill="#2b60d5"/><circle cx="28" cy="12" r="2.6" fill="#63c6f4"/><circle cx="12" cy="20" r="2.6" fill="#2b60d5"/><circle cx="20" cy="20" r="2.6"/></g></svg>
+      Returnalyze <small>The Root Cause Check</small>
+    </a>
+    <nav class="pnav noprint hidden" id="pnav" aria-label="Report parts">
+      <button data-go="p1">1 · Diagnosis</button>
+      <button data-go="p2">2 · The count</button>
+      <button data-go="p3">3 · Fix map</button>
+      <button data-go="p4">4 · Plan</button>
+      <button data-go="p5">5 · Receipts</button>
+    </nav>
+    <div class="tools noprint hidden" id="tools">
+      <button class="tbtn" id="prBtn">Print</button>
+      <button class="tbtn" id="dlBtn">Download this report</button>
+      <button class="tbtn" id="againTop">Start again</button>
+    </div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="herodark">
+    <div class="wrap herogrid">
+      <div>
+        <span class="pilltag">THE ROOT CAUSE CHECK</span>
+        <h1>When a return says Wrong size, do you know why it really came back?</h1>
+        <p class="sub">Most returns come back with nothing but a ticked box, so nobody can fix what caused them. This check counts how many of yours do, scores the four things that decide it, and gives you one small first step to start finding the real causes.</p>
+        <div class="herobtns"><button class="btn" id="startBtn">Start the check</button><button class="btn line" id="howBtn">See the example</button></div>
+        <p class="meta">10 questions plus your name, about 2 minutes. Your own count appears after question 3. No sign up until the end. Nothing is connected or uploaded.</p>
+      </div>
+      <div class="floats" aria-hidden="true">
+        <div class="fcard a"><span class="k">Ticked reason</span><b>Wrong size</b></div>
+        <div class="fcard b"><span class="k">What the data says</span><b>Black runs small. Different factory from blue.</b></div>
+        <div class="fcard c"><span class="k">Recommended action</span><b>Send the spec back to the supplier</b><span class="act">FIX IT</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bandsec">
+    <div class="wrap">
+      <div class="figcard" id="figcard">
+        <div class="figtop">
+          <div><div class="count"><span id="hBig">40</span><small id="hOf">of 40 returns have no known cause</small></div>
+          <div class="figlab" id="hLab">Forty returns just came back. All anyone knows is the box each customer ticked.</div></div>
+        </div>
+        <div id="heroHost"></div>
+        <div class="slide">
+          <label for="heroSlide">Returns traced to a real cause</label>
+          <input type="range" id="heroSlide" min="0" max="40" step="1" value="0" aria-describedby="hLab">
+          <strong id="heroVal">0</strong>
+        </div>
+        <p class="cap">The ticked box tells you what the customer clicked.<span class="acc">The root cause tells you what to fix.</span></p>
+      </div>
+      <div class="cards3">
+        <div class="c3"><span class="k">Scores</span><h3>What it scores</h3><p>Four areas out of ten: what the reason tells you, whether your data is in one place, who owns returns, and whether you can prove a fix worked.</p></div>
+        <div class="c3"><span class="k">Counts</span><h3>What it counts</h3><p>The returns a year that come back with no known cause. Your orders times your return rate times your own answer, with the sum shown.</p></div>
+        <div class="c3"><span class="k">Won't do</span><h3>What it will not do</h3><p>Put a price on your returns, benchmark you against other retailers, or quote an industry average. Every number in the report comes from you.</p></div>
+      </div>
+      <div class="hand"><b>Looking for benchmarks?</b> Returnalyze publishes a returns benchmark report and compares return trends against peers. This check does something different: it asks whether you can see why your own returns come back.</div>
+      <p class="constraint">This check connects to nothing and uploads nothing. It reads only your answers, and it makes no judgement about how good your products or your team are.</p>
+      <button class="btn" id="startBtn2">Start the check</button>
+      <p class="meta" id="homeDeliver">Your answers stay in your browser while you answer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hidden">
+  <div class="qwrap">
+    <div class="bar"><i id="qBar" style="width:0%"></i></div>
+    <div class="qmeta"><span id="qCount">Question 1 of 11</span><span id="qTime">About 2 minutes left</span></div>
+    <div class="live hidden" id="qLive" aria-live="polite"></div>
+    <div class="qarea" id="qArea"></div>
+    <h2 id="qPrompt"></h2>
+    <p id="qHelp"></p>
+    <div id="qOpts" role="group"></div>
+    <div class="or">or answer it in your own words</div>
+    <div class="own">
+      <label for="qOwn" id="qOwnLab">Your own words (optional)</label>
+      <div class="ownrow"><textarea id="qOwn" placeholder="Type, or press Speak it"></textarea><button class="speak" id="speakBtn" type="button">Speak it</button></div>
+      <p class="rule" id="qRule">If you tap an option and type as well, the tapped option sets the score and the plan order, and your words are what the report quotes.</p>
+    </div>
+    <div class="qnav"><button class="btn ghost" id="backBtn">Back</button><button class="btn ghost" id="continue">Continue</button></div>
+  </div>
+</section>
+
+<!-- CAPTURE -->
+<section id="lead" class="hidden">
+  <div class="qwrap lead">
+    <div class="bar"><i style="width:100%"></i></div>
+    <div class="qmeta"><span>Question 11 of 11</span><span>Last one</span></div>
+    <div class="live hidden" id="leadLive"></div>
+    <h2 id="leadHead" style="font-size:32px">Your report is already built. Whose name goes on the front?</h2>
+    <p class="fine">This only puts a name on the front page. It changes nothing in the scoring. A work or a personal address both work.</p>
+    <div class="two">
+      <div><label for="fFirst">First name</label><input id="fFirst" autocomplete="given-name"></div>
+      <div><label for="fLast">Last name</label><input id="fLast" autocomplete="family-name"></div>
+    </div>
+    <label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email">
+    <label for="fOrg">Organisation</label><input id="fOrg" autocomplete="organization">
+    <div class="err" id="leadErr" role="alert"></div>
+    <div class="qnav"><button class="btn ghost" id="leadBack">Back</button><button class="btn" id="seeBtn">See my report</button></div>
+    <p class="fine" id="deliverLine">Nothing has left your browser. This page is running as a file on your machine, so your answers are kept here and nowhere else.</p>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section id="report" class="hidden">
+  <div id="reportBody"></div>
+</section>
+
+<script>
+"use strict";
+var SPEC = {"meta":{"client":"Returnalyze","interviewee":"Lisa Majeski","url":"https://www.returnalyze.com","diagnostic_name":"The Root Cause Check","slug":"root-cause-check","thesis":"A ticked reason code is not a root cause. Most retailers cannot say why their returns really come back, so they cannot stop them.","wedge":"The site sells returns prevention. The call says retailers think the reason code in their returns system already tells them why, when \"Wrong size\" tells them nothing, and that nobody inside the retailer owns finding the real cause.","target_user":"Retail leadership and ecommerce first; merchandising, product and operations second","sources":["https://www.returnalyze.com/","https://www.returnalyze.com/platform/platform-capabilities/"]},"truth_boundary":{"unit":"count of returns","unit_reason":"No published pricing and no defensible cost per return, so the check counts the returns a year that come back with no known root cause instead of pricing them.","may_claim":["how many returns a year come back with no known root cause, from the reader's three answers","which areas stop the reader finding or fixing causes, by a printed rule","which Returnalyze capability addresses each gap, or that none does"],"will_not_claim":["any money figure: margin lost, savings or recovered revenue","any return rate benchmark or industry average","any customer result","any named integration"],"has_public_pricing":false,"has_existing_calculator":false,"money_allowed":false},"areas":[{"id":"reason","name":"What the reason tells you","what":"Whether a return comes back with a cause you can act on, or only the box the customer ticked.","anchor_1":"All you have is the ticked reason, like Wrong size.","anchor_10":"Every return is traced to a cause you can act on."},{"id":"joined","name":"Data in one place","what":"Whether returns are linked to what the product page said and to when the order actually arrived.","anchor_1":"Returns sit in the returns system, cut off from product pages and delivery dates.","anchor_10":"Every return is linked to its product page, its delivery against the promise, and its customer."},{"id":"owner","name":"Who owns returns","what":"Whether one person owns the return rate and whether a found cause reaches the team that can fix it.","anchor_1":"Nobody owns returns. They are a cost of doing business.","anchor_10":"One named person owns the return rate, and every fix is assigned and tracked to done."},{"id":"proof","name":"Proof it worked","what":"Whether a fix is measured in money, so returns work can win a budget.","anchor_1":"Nobody knows what a fix was worth.","anchor_10":"Every fix is measured in margin recovered, before and after."}],"seats":[{"id":"lead","label":"Leadership or ecommerce (C suite, digital)","read":"You own the margin. Every return in the Part 2 count is margin leaving with no explanation attached, and while nobody can say why it came back, nobody can be asked to stop it.","other":"Your board or finance team ask why returns are still a line item and not a lever."},{"id":"ops","label":"Merchandising, product or operations","read":"You are the person who can actually fix a cause, whether that is the size chart, the factory spec, the zipper or the delivery promise. The Part 2 count is the number of returns a year that never reach you as a fix, only as a ticked box.","other":"Your leadership ask why the same products keep coming back after every season."}],"bands":[{"name":"A cost of doing business","min":0,"max":4,"meaning":"Returns are written off as a cost. The reason code is all anyone sees, and at least one area is wide open."},{"name":"Ticked boxes","min":4,"max":6,"meaning":"Some returns get looked at, by hand, when someone has time. Most come back with only a ticked reason."},{"name":"Finding the root cause","min":6,"max":8,"meaning":"Causes are being found, but one area still breaks the loop between finding a cause and fixing it."},{"name":"Closed loop","min":8,"max":10,"meaning":"Every return is traced, owned, fixed and measured in margin."}],"verdict":{"rule":"weakest_area","explanation":"Finding a cause is wasted if nobody owns the fix, and a fix is wasted if nobody measures it. The loop is only as strong as its weakest area, so the verdict follows the weakest area, not the average."},"gap_rule":{"type":"score_below","threshold":6.5,"statement":"Any answer scoring below 6.5 out of 10 counts as a gap and gets its own card in Part 3."},"questions":[{"id":"orders","type":"sizing","prompt":"Roughly how many online orders do you ship a year?","help":"Each band uses one working figure, shown in the report. If you type an exact figure below, the typed figure is used instead.","effects":["count","lead_score"],"options":[{"text":"Under 50,000","value":25000},{"text":"50,000 to 250,000","value":150000},{"text":"250,000 to 1 million","value":600000},{"text":"1 to 5 million","value":2500000},{"text":"More than 5 million","value":8000000},{"text":"Not sure","value":null}]},{"id":"rate","type":"sizing","prompt":"Roughly what share of those orders come back?","help":"Your own return rate, not an industry figure. If you type an exact percentage below, the typed figure is used instead.","effects":["count"],"options":[{"text":"Under 10%","value":0.06},{"text":"10% to 20%","value":0.15},{"text":"20% to 30%","value":0.25},{"text":"30% to 40%","value":0.35},{"text":"Over 40%","value":0.45},{"text":"Not sure","value":null}]},{"id":"reason","type":"scored","area":"reason","prompt":"When a return comes back, what do you actually know about why?","help":"Your answer also sets the share used in the count.","effects":["score","gap","verdict","count"],"options":[{"text":"Only the reason the customer ticked, like Wrong size","score":2,"value":1},{"text":"The ticked reason plus the odd comment, read by hand","score":4,"value":0.8},{"text":"We dig into the big ones by hand when someone has time","score":5,"value":0.6},{"text":"Most returns are linked to a cause we can act on","score":8,"value":0.2},{"text":"Every return is traced to a root cause automatically","score":10,"value":0},{"text":"Not sure","score":null,"value":null}],"fix":{"why_flagged":"Below the gap line of 6.5: most returns come back with no cause anyone can act on.","hurts":"Wrong size is not a cause. The cause might be missing size guidance on the page, a factory that cut to a different spec, or a customer ordering two sizes to keep one. Each needs a different fix, and the ticked box points at none of them.","fix":"Trace each return past the ticked reason to the cause behind it, product by product.","owner":"rootcause","closes":"Root cause analysis works at SKU level across product, operations and fulfilment, so a Wrong size return is tied to what actually caused it.","good":"Every high return product has a named cause someone can fix.","first":"Pick your three most returned products and find the real cause for each by hand this month.","plan":"Trace returns past the ticked box, starting with the worst products."}},{"id":"seat","type":"persona","prompt":"Which of these best describes you?","effects":["persona","wording","lead_score"],"options":[{"text":"Leadership or ecommerce, C suite or digital","value":"lead"},{"text":"Merchandising, product or operations","value":"ops"}]},{"id":"page","type":"scored","area":"joined","prompt":"Are returns linked to what the product page said, like size guidance and photos?","effects":["score","gap"],"options":[{"text":"No","score":2},{"text":"Sometimes, when someone checks by hand","score":5},{"text":"Yes, for every product","score":9},{"text":"Not sure","score":null}],"fix":{"why_flagged":"Below the gap line of 6.5: nobody can see when the page itself caused the return.","hurts":"Missing size guidance or a misleading photo sends products back that were never faulty. It is one of the cheapest causes to fix and one of the hardest to see.","fix":"Link returns to the product page they were bought from, and review the worst pages first.","owner":"unified","closes":"Unified data brings product attributes and customer feedback into the same place as the return, so a page problem becomes visible.","good":"The worst returning pages carry clear size guidance and accurate photos.","first":"Read the comments on your ten most returned products and check each page against them.","plan":"Fix the product pages that send items back."}},{"id":"delivery","type":"scored","area":"joined","prompt":"Can you see whether items that arrived late come back more often?","effects":["score","gap"],"options":[{"text":"No","score":2},{"text":"We could work it out, but nobody does","score":4},{"text":"Yes, we track it","score":9},{"text":"Not sure","score":null}],"fix":{"why_flagged":"Below the gap line of 6.5: late delivery as a cause of returns is invisible.","hurts":"A customer told Sunday who receives it Monday may send it back. That is a carrier or promise problem, not a product problem, and no product fix will touch it.","fix":"Join returns to delivery dates against the promised date.","owner":"unified","closes":"Unified data includes logistics and operations data, so returns can be read against when the order actually arrived.","good":"You know whether your delivery promise is costing you returns, and by how much.","first":"Pull last season's returns and mark which arrived after the promised date.","plan":"Join returns to delivery against the promise."}},{"id":"owner","type":"scored","area":"owner","prompt":"Who owns the return rate?","effects":["score","gap","caveat"],"options":[{"text":"Nobody. Returns are a cost of doing business","score":2},{"text":"Each team owns its own bit","score":4},{"text":"One named person, but with no say over product or suppliers","score":6},{"text":"One named person who can drive product, site and supplier changes","score":10},{"text":"Not sure","score":null}],"fix":{"why_flagged":"Below the gap line of 6.5: no one person owns the return rate with the reach to change it.","hurts":"When everybody owns returns, nobody does. Causes get found and then sit, because the fix belongs to another team.","fix":"Name one owner for the return rate, ideally the person who cares most about profit, and give them reach across product, site and suppliers.","owner":"none","closes":"No software makes this decision for you. It is a choice about who in your business is accountable, and it has to be made before any tool can help.","good":"One person can say what the return rate is, why it moved and what is being done about it.","first":"Put a name next to the return rate at your next leadership meeting.","plan":"Name one owner for the return rate."}},{"id":"route","type":"scored","area":"owner","prompt":"When someone finds why something comes back, how does the fix reach the team who can make it?","effects":["score","gap"],"options":[{"text":"An email or a meeting, if it happens at all","score":2},{"text":"A ticket or a task list, chased by hand","score":5},{"text":"Each fix is assigned to a team and tracked to done","score":9},{"text":"Not sure","score":null}],"fix":{"why_flagged":"Below the gap line of 6.5: found causes rely on someone remembering to pass them on.","hurts":"A cause found and never fixed costs the same as a cause never found.","fix":"Turn every cause into an action assigned to the team that can fix it, inside the tools they already use.","owner":"actions","closes":"Automated actions pair each insight with a prioritised fix, assign it to the relevant team and deliver it into existing workflows.","good":"Every cause found has an owner, a due date and a status.","first":"List the open return causes you know about today and put a team and a date next to each.","plan":"Assign every found cause to a team."}},{"id":"worth","type":"scored","area":"proof","prompt":"When you fix a return cause, do you know what the fix was worth?","effects":["score","gap"],"options":[{"text":"No","score":2},{"text":"We see the return rate move, not the money","score":5},{"text":"Yes, in margin recovered","score":10},{"text":"Not sure","score":null}],"fix":{"why_flagged":"Below the gap line of 6.5: fixes are not measured in money.","hurts":"Without a figure, returns work loses every budget argument to work that can show one.","fix":"Measure each fix before and after, in return rate and in margin.","owner":"closedloop","closes":"Closed loop tracking ties each action to margin recovered and return rate reduction, with before and after reporting.","good":"Every fix has a before and after figure the finance team accepts.","first":"Take the last fix you made and compare the product's return rate for the month before and after.","plan":"Measure every fix in margin."}},{"id":"goal","type":"goal","prompt":"What would you most like to fix first?","effects":["priority","plan","lead_score"],"options":[{"text":"Know why things really come back","value":"reason"},{"text":"Get returns data in one place","value":"joined"},{"text":"Get someone to own returns and act on them","value":"owner"},{"text":"Prove what fixing returns is worth","value":"proof"}]}],"signature":{"label":"Returns a year with no known root cause","unit":"returns","formula":"orders a year × return rate × share of returns with only a ticked reason","inputs":["orders","rate","reason"],"suppressed_when":"If the order count, the return rate or the reason answer comes back Not sure, no count is printed and the report names the missing answer.","part_title":"The count"},"capabilities":[{"id":"rootcause","name":"Root-Cause Analysis","description":"Finds the SKU level cause of returns across product, operations and fulfilment, and flags new issues as they appear.","source":"https://www.returnalyze.com/platform/platform-capabilities/","caveat":"It finds causes. Someone still has to act on them."},{"id":"unified","name":"Unified Data","description":"Brings return data together with product and supplier attributes, customer data, customer feedback and logistics data, in one place.","source":"https://www.returnalyze.com/platform/platform-capabilities/","caveat":"Returnalyze names no specific integrations on its site. Ask which of your systems connect."},{"id":"actions","name":"Automated Actions","description":"Pairs each insight with a prioritised fix, assigns it to the right team and delivers it into the tools they already use.","source":"https://www.returnalyze.com/platform/platform-capabilities/","caveat":"It assigns work. It does not decide who owns the return rate."},{"id":"closedloop","name":"Closed-Loop Tracking","description":"Tracks each action to margin recovered and return rate reduction, with before and after reporting.","source":"https://www.returnalyze.com/platform/platform-capabilities/","caveat":"The figures are only as good as the data connected to it."}],"lead_score":{"factors":[{"name":"Severity","max_points":30,"rule":"30 if the weakest area is under 4, 20 if under 6, 10 if under 8, else 0"},{"name":"Scale","max_points":25,"rule":"25 if 10,000 or more returns a year have no known cause, 15 if 1,000 or more, 5 if any, 0 if none or unknown"},{"name":"Seat","max_points":20,"rule":"20 for leadership or ecommerce, who own the margin; 12 for merchandising, product or operations"},{"name":"Ownership gap","max_points":15,"rule":"15 if nobody, or no single person with reach, owns the return rate"},{"name":"Proof gap","max_points":10,"rule":"10 if they cannot say what a fix was worth, 0 otherwise"}],"bands":[{"name":"PRIORITY","min":70,"motion":"Call within a day and offer a meeting built around their three most returned products."},{"name":"CORE","min":50,"motion":"Book a meeting this week to walk the report."},{"name":"POSSIBLE","min":30,"motion":"Send the report back with one question about their weakest area."},{"name":"WATCH","min":0,"motion":"Keep in touch. Check back next season."}]},"homepage":{"thesis_line":"When a return comes back marked Wrong size, do you know why it really came back?","interaction":"A rail of forty returned items, each tagged with the reason the customer ticked. A slider sets how much of the returns data is joined up; as it rises, ticked reasons flip to the real cause behind them (no size guidance on the page, a different factory, arrived late, ordered two sizes) and the count of returns with no known cause falls.","controls":["slider: returns traced to a real cause, 0 to 40"],"readout":"x of 40 returns still have no known cause","expectation":"10 questions plus your name, about 2 minutes","truth_line":"Your answers stay in your browser. Nothing is connected and no data is uploaded."},"cta":{"label":"Book a Meeting","url":"https://www.returnalyze.com/contact/","framing":"Returnalyze's own front door."},"plan":{"horizon":"first 90 days","phases":[{"title":"Phase 1, weeks 1 to 4","problem":"The area holding the worst single answer","action":"Its first move on the three most returned products","capability":"from the gap card","future_state":"Three products have a named cause and a fix","measure":"Returns on those products, before and after"},{"title":"Phase 2, weeks 5 to 8","problem":"The next gap area","action":"Its first move across one category","capability":"from the gap card","future_state":"One category traced past the ticked box","measure":"The Part 2 count, recounted"},{"title":"Phase 3, weeks 9 to 12","problem":"The third gap area","action":"Its first move across the range","capability":"from the gap card","future_state":"Most returns carry a known cause","measure":"The Part 2 count"}]}};
+
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function $(id){return document.getElementById(id);}
+function fmt(n){n=Math.round(n);return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");}
+function one(n){return (Math.round(n*10)/10).toFixed(1);}
+function isNum(v){return typeof v==="number"&&isFinite(v);}
+function pct(v){var x=Math.round(v*1000)/10;return (x%1===0?x.toFixed(0):x.toFixed(1))+"%";}
+
+var AREAS = SPEC.areas;
+var BANDS = SPEC.bands.slice().sort(function(a,b){return a.min-b.min;});
+var QUESTIONS = SPEC.questions;
+var GAPLINE = SPEC.gap_rule.threshold;
+var MODULES = {};
+SPEC.capabilities.forEach(function(c){MODULES[c.id]={n:c.name,d:c.description,src:c.source,cv:c.caveat};});
+var SEATS = {};
+SPEC.seats.forEach(function(s){SEATS[s.id]=s;});
+var SECTOR = {
+  apparel:"Fit and size drive most returns in apparel and footwear, and that is exactly where a ticked Wrong size hides the most. The first area matters more than it looks.",
+  luxury:"In luxury, a return usually means the product fell short of what the customer expected from the photos, the description or the packaging. The product page is where to look first.",
+  home:"In home and living, colour, scale and quality are the usual hidden causes. Photos and dimensions on the page matter more than they look.",
+  electronics:"In consumer electronics, returns often come from feature gaps and compatibility, which a ticked Defective or Not as described box hides completely.",
+  other:"Whatever you sell, the ticked reason is a starting point, not a cause."
+};
+var PLAN_SHARE=[0.20,0.50,0.80];
+var PLAN_WEEKS=[[1,4],[5,8],[9,12]];
+
+var STATE = {answers:{}, typed:{}, idx:0, lead:{}, lev:{}, seen:false};
+
+function q(id){for(var i=0;i<QUESTIONS.length;i++){if(QUESTIONS[i].id===id)return QUESTIONS[i];}return null;}
+function isNS(o){return !!o && /not sure/i.test(o.text);}
+function chosen(id){var Q=q(id);var i=STATE.answers[id];if(!Q||i===undefined||i===null)return null;return Q.options[i]||null;}
+function typedNum(id){var t=STATE.typed[id];if(!t)return null;var m=String(t).replace(/,/g,"").match(/\d+(\.\d+)?/);if(!m)return null;var n=parseFloat(m[0]);if(!(n>0))return null;if(id==="rate"){if(n>100)return null;return n>1?n/100:n;}return n;}
+function areaOf(id){for(var i=0;i<AREAS.length;i++){if(AREAS[i].id===id)return AREAS[i];}return null;}
+
+/* ------------------------------------------------------------------ model */
+function buildModel(){
+  var seatO=chosen("seat"); var seat=seatO?seatO.value:"lead";
+  var sectorO=chosen("category"); var sector=sectorO?sectorO.value:null;
+  var goalO=chosen("goal"); var goal=goalO?goalO.value:null;
+  var timingO=null;
+  var notSure=[];
+  QUESTIONS.forEach(function(Q){var o=chosen(Q.id);if(isNS(o))notSure.push(Q.prompt);});
+
+  var areas=AREAS.map(function(A){
+    var rows=[];
+    QUESTIONS.forEach(function(Q){
+      if(Q.type!=="scored"||Q.area!==A.id)return;
+      var o=chosen(Q.id); var sc=(o&&isNum(o.score))?o.score:null;
+      rows.push({qid:Q.id,question:Q.prompt,answer:o?o.text:(STATE.typed[Q.id]?"Answered in own words only":"Not answered"),typed:STATE.typed[Q.id]||"",score:sc,ns:isNS(o)});
+    });
+    var v=rows.filter(function(r){return isNum(r.score);}).map(function(r){return r.score;});
+    var s=v.length?Math.round(v.reduce(function(a,b){return a+b;},0)/v.length*10)/10:null;
+    return {id:A.id,name:A.name,what:A.what,low:A.anchor_1,high:A.anchor_10,score:s,scored:v.length>0,rows:rows};
+  });
+
+  var scored=areas.filter(function(a){return a.score!==null;});
+  var basis=null,band=null,weakest=null,toNext=null,next=null;
+  if(scored.length){
+    weakest=scored.reduce(function(a,b){return b.score<a.score?b:a;});
+    basis=weakest.score;
+    BANDS.forEach(function(b){if(basis>=b.min&&basis<=b.max)band=b;});
+    var bi=BANDS.indexOf(band);
+    if(bi<BANDS.length-1){next=BANDS[bi+1];toNext=Math.round((next.min-basis)*10)/10;}
+  }
+  var overall=scored.length?Math.round(scored.reduce(function(a,b){return a+b.score;},0)/scored.length*10)/10:null;
+
+  var gaps=[];
+  areas.forEach(function(a){a.rows.forEach(function(r,ri){
+    if(isNum(r.score)&&r.score<GAPLINE){
+      var Q=q(r.qid);
+      gaps.push({qid:r.qid,area:a.name,areaId:a.id,question:r.question,answer:r.answer,typed:r.typed,score:r.score,severity:r.score<4?"high":"medium",fix:Q.fix,ordinal:ri});
+    }
+  });});
+  gaps.sort(function(x,y){return x.score-y.score||AREAS.indexOf(areaOf(x.areaId))-AREAS.indexOf(areaOf(y.areaId));});
+
+  /* signature: orders x return rate x share with only a ticked reason */
+  var oo=chosen("orders"), ro=chosen("rate"), uo=chosen("reason");
+  var to=typedNum("orders"), tr=typedNum("rate");
+  var O=to!==null?to:(oo&&isNum(oo.value)?oo.value:null);
+  var RT=tr!==null?tr:(ro&&isNum(ro.value)?ro.value:null);
+  var share=(uo&&isNum(uo.value))?uo.value:null;
+  var missing=[];
+  if(O===null)missing.push("how many orders you ship a year");
+  if(RT===null)missing.push("your return rate");
+  if(share===null)missing.push("what you know about why a return came back");
+  var sigVal=missing.length?null:Math.round(O*RT*share);
+  var signature={label:SPEC.signature.label,unit:"returns",value:sigVal,suppressed:sigVal===null,missing:missing,
+    orders:O,rate:RT,share:share,returnsYear:(O!==null&&RT!==null)?Math.round(O*RT):null,
+    typedOrders:to!==null,typedRate:tr!==null,ordersAnswer:oo?oo.text:"",rateAnswer:ro?ro.text:"",
+    working:sigVal===null?"":fmt(O)+" × "+pct(RT)+" × "+pct(share)+" = "+fmt(sigVal)};
+
+  /* plan */
+  var gapAreas=[];
+  gaps.forEach(function(g){if(gapAreas.indexOf(g.areaId)<0)gapAreas.push(g.areaId);});
+  var goalFired=false,goalHasGap=goal?gapAreas.indexOf(goal)>=0:false;
+  if(goalHasGap&&gapAreas[0]!==goal){gapAreas.splice(gapAreas.indexOf(goal),1);gapAreas.unshift(goal);goalFired=true;}
+  var phases=gapAreas.slice(0,3).map(function(aid,i){
+    var g=gaps.filter(function(x){return x.areaId===aid;})[0];
+    return {area:areaOf(aid).name,areaId:aid,gap:g,weeks:PLAN_WEEKS[i],share:PLAN_SHARE[i],
+      why:i===0?(goalFired?"Your goal points here, so it goes first even though another area holds a lower single answer.":"This area holds the worst single answer in the report."):"Next worst single answer, after the phase before it."};
+  });
+  var later=gapAreas.slice(3).map(function(aid){return areaOf(aid).name;});
+
+  var pain=null;
+
+  var m={seat:seat,seatLabel:SEATS[seat]?SEATS[seat].label:"",sector:sector,goal:goal,goalText:goalO?goalO.text:"",goalTyped:STATE.typed.goal||"",
+    timing:timingO?timingO.value:null,timingText:timingO?timingO.text:"",
+    areas:areas,overall:overall,weakest:weakest,
+    verdict:{rule:"weakest_area",basis:basis,band:band,toNext:toNext,next:next},
+    gaps:gaps,notSure:notSure,signature:signature,
+    plan:{phases:phases,later:later,goalFired:goalFired,goalHasGap:goalHasGap},pain:pain};
+  m.receipts=receipts(m);
+  m.fit=fitRead(m);
+  return m;
+}
+
+function receipts(m){
+  var out=[];
+  QUESTIONS.forEach(function(Q){
+    var o=chosen(Q.id); var t=STATE.typed[Q.id];
+    if(!o&&!t)return;
+    var ans=o?o.text:"(own words) "+t; var eff="";
+    if(Q.type==="persona"){eff="Set the seat this report is written from: the Read from your seat card in Part 1 and the next step at the end.";}
+    else if(Q.type==="context"){eff="Set the category note in Part 1 and the risk read in Part 3. Did not affect any score.";}
+    else if(Q.type==="sizing"){
+      if(isNS(o)&&!typedNum(Q.id))eff="Came back as Not sure, so no count is printed in Part 2 and this is named as the missing figure.";
+      else{var tv=typedNum(Q.id),isR=Q.id==="rate";eff=(tv!==null?"Your typed figure of "+(isR?pct(tv):fmt(tv))+" was used":"Supplied the working figure of "+(isR?pct(o.value):fmt(o.value)))+(isR?" as the return rate":" orders a year")+" multiplied in Part 2.";}
+    }
+    else if(Q.type==="scored"){
+      var a=areaOf(Q.area); var rows=m.areas.filter(function(x){return x.id===Q.area;})[0].rows;
+      var ord=["first","second","third","fourth"][rows.map(function(r){return r.qid;}).indexOf(Q.id)];
+      if(!o){eff="Answered in your own words only, so it carries no score in "+a.name+". Your words are kept in this receipt.";}
+      else if(isNS(o)){eff="Came back as Not sure, so the "+ord+" row of "+a.name+" carries no score and is listed in Part 1 as something you could not answer"+(Q.id==="reason"?", and no count is printed in Part 2.":".");}
+      else{
+        var g=o.score<GAPLINE;
+        eff="Scored "+a.name+" at "+one(o.score)+" on its "+ord+" row, "+(g?"under the gap line, so it has a card in Part 3.":"at or above the gap line, so no card.")+(Q.id==="reason"?" Also set the "+pct(o.value)+" share used in the Part 2 count.":"");
+      }
+    }
+    else if(Q.type==="goal"){eff=m.plan.goalFired?"Promoted "+areaOf(m.goal).name+" to the top of the plan in Part 4.":(m.plan.goalHasGap?"Pointed at "+areaOf(m.goal).name+", which already leads the plan in Part 4.":"Pointed at an area with no gap, so Part 4 says so rather than promoting it.");}
+    out.push({qid:Q.id,question:Q.prompt,answer:ans,typed:o&&t?t:"",effect:eff});
+  });
+  return out;
+}
+
+/* internal lead score. Never rendered to the respondent. */
+function fitRead(m){
+  var pts=0,reasons=[];
+  var b=m.verdict.basis;
+  var sev=b===null?0:(b<4?30:b<6?20:b<8?10:0); pts+=sev; reasons.push("Severity "+sev+": weakest area "+(b===null?"unscored":one(b)));
+  var v=m.signature.value;
+  var sc=v===null?0:(v>=10000?25:v>=1000?15:v>0?5:0); pts+=sc; reasons.push("Scale "+sc+": "+(v===null?"count suppressed":fmt(v)+" returns a year with no known cause"));
+  var st=m.seat==="lead"?20:12; pts+=st; reasons.push("Seat "+st+": "+(m.seat==="lead"?"leadership or ecommerce, who own the margin":"merchandising, product or operations"));
+  var oo=chosen("owner"); var og=(!oo||isNS(oo)||oo.score<10)?15:0; pts+=og; reasons.push("Ownership gap "+og+": "+(oo?oo.text:"not given"));
+  var wo=chosen("worth"); var pg=(!wo||isNS(wo)||wo.score<10)?10:0; pts+=pg; reasons.push("Proof gap "+pg+": "+(wo?wo.text:"not given"));
+  var bands=SPEC.lead_score.bands.slice().sort(function(a,b){return b.min-a.min;});
+  var band=bands.filter(function(x){return pts>=x.min;})[0];
+  return {points:pts,band:band.name,reasons:reasons,motion:band.motion};
+}
+
+/* ------------------------------------------------------------------ report */
+function bandStrip(m){
+  var h='<div class="strip">';
+  BANDS.forEach(function(b){
+    var you=m.verdict.band===b;
+    h+='<div class="rung'+(you?' you':'')+'"><span class="rg">'+(b.min===0?"Under 4":b.max===10?"8 or above":b.min+" to "+b.max)+'</span><b>'+esc(b.name)+'</b>'+esc(b.meaning)+(you?'<br><span class="youtag">YOU · '+one(m.verdict.basis)+'</span>':'')+'</div>';
+  });
+  return h+'</div>';
+}
+
+function partHead(id,n,title,lede){
+  return '<section class="part" id="'+id+'"><div class="wrap"><div class="plabel">Part '+n+'</div><h2>'+title+'</h2><p class="lede">'+lede+'</p>';
+}
+
+/* the one first step: Returnalyze's own way in, pointed at one small slice */
+function firstStep(m){
+  var sig=m.signature;
+  var cta={t:"Book a Meeting",u:"https://www.returnalyze.com/contact/"};
+  if(sig.share===0){
+    return {title:"Keep it that way",line:"Your returns already come back traced to a cause, so there is nothing to start. Your first move is the lowest scoring answer in Part 3, if there is one.",shows:[],then:"Part 4 sets out the rest.",cta:cta};
+  }
+  return {
+    title:"Take your three most returned products to a Returnalyze meeting",
+    line:"Pick the three products that come back most, ideally in your highest returning category. That is also where Returnalyze says it starts. Nothing else changes: your returns system stays exactly as it is.",
+    shows:["Whether the real cause of those returns is something the ticked reason hid.","Which team would own each fix: the product page, the supplier, the carrier or the buyers.","Whether your returns, product and delivery data can be joined up well enough to find causes at all."],
+    then:"Those three answers are the honest test. If they come back the way you need, Part 4 is the rest: the same move, category by category, until the count in Part 2 is as low as you want it.",
+    cta:cta
+  };
+}
+
+function drawReport(m){
+  var L=STATE.lead||{}; var name=((L.first||"")+" "+(L.last||"")).trim()||"You"; var org=L.org||"your organisation";
+  var today=new Date(); var ds=today.getDate()+" "+["January","February","March","April","May","June","July","August","September","October","November","December"][today.getMonth()]+" "+today.getFullYear();
+  var ref="RCC"+(String(org).replace(/[^A-Za-z]/g,"").toUpperCase()+"RTN").slice(0,3)+String((String(org).length*37+today.getDate())%90+10);
+  var sig=m.signature; var band=m.verdict.band; var seat=SEATS[m.seat]||SEATS.lead;
+  var h="";
+
+  /* header */
+  h+='<div class="rhead"><div class="wrap">';
+  h+='<div class="eyebrow">The Root Cause Check · '+esc(ref)+'</div>';
+  h+='<h1>Your Root Cause Check</h1>';
+  h+='<p class="prep">Prepared for '+esc(name)+' at '+esc(org)+' · '+esc(seat.label)+' · '+ds+'</p>';
+  if(band){
+    h+='<div class="scoreline"><div class="bigscore">'+one(m.verdict.basis)+'<small>of 10 · weakest area</small></div><div><div class="vname">'+esc(band.name)+'</div><p style="margin:0;color:#dfe3e7">'+esc(band.meaning)+' The verdict follows your weakest area, '+esc(m.weakest.name)+', because finding a cause is wasted if nobody owns the fix or measures it.</p></div></div>';
+  } else {
+    h+='<div class="scoreline"><div class="bigscore">n/a<small>of 10 · weakest area</small></div><div><div class="vname">No verdict yet</div><p style="margin:0;color:#dfe3e7">Every scored question came back Not sure, so there is no weakest area to set a verdict from. That is a finding in itself: the report below names what nobody could answer.</p></div></div>';
+  }
+  h+=bandStrip(m);
+  h+='<p class="hnote">All four bands are shown. Your place is set by your weakest area'+(m.verdict.toNext!==null?', and you are '+one(m.verdict.toNext)+' away from '+esc(m.verdict.next.name):'')+'. The fuller version is in Part 1.</p>';
+  h+='<p class="hnote">Every part opens with one plain sentence naming what it is and what unit it works in, so anyone can drop in anywhere.</p>';
+  h+='</div></div>';
+
+  /* walkthrough */
+  h+='<div class="wrap"><div class="walk noprint">';
+  h+='<button class="wc" data-go="p1"><span class="k">PART 1 · 2 MIN</span><b>The diagnosis</b>Your verdict, the four areas and every answer under them.</button>';
+  h+='<button class="wc" data-go="p2"><span class="k">PART 2 · 1 MIN</span><b>The count</b>The returns a year that come back with no known cause, with the sum.</button>';
+  h+='<button class="wc" data-go="p3"><span class="k">PART 3 · 3 MIN</span><b>The fix map</b>Each gap as a card, worst first, with what closes it.</button>';
+  h+='<button class="wc" data-go="p4"><span class="k">PART 4 · 2 MIN</span><b>The plan</b>Up to three moves over 90 days, in a printed order.</button>';
+  h+='<button class="wc" data-go="p5"><span class="k">PART 5 · 1 MIN</span><b>The receipts</b>Every answer and what it changed.</button>';
+  h+='</div><p class="fine">About 9 minutes end to end. Nothing is hidden behind a summary: every figure is worked in the part it belongs to.</p></div>';
+
+  /* PART 1 */
+  h+=partHead("p1",1,"The diagnosis","This part works at the level of the four areas. Each area is scored out of ten from the answers listed under it, and the verdict comes from the lowest area.");
+  h+='<div class="box"><h3>Your diagnosis in 15 seconds</h3><ul>';
+  h+='<li>'+(sig.value!==null?'<b>'+fmt(sig.value)+' returns a year</b> come back with nothing but a ticked box, so nobody can fix what caused them.':'No count printed: '+esc(sig.missing.join(" and "))+' came back Not sure.')+'</li>';
+  if(band)h+='<li>Your weakest area is <b>'+esc(m.weakest.name)+'</b> at '+one(m.weakest.score)+', which puts you in <b>'+esc(band.name)+'</b>.</li>';
+  h+='<li><b>'+m.gaps.length+'</b> '+(m.gaps.length===1?'answer sits':'answers sit')+' under the gap line, each with a card in Part 3.</li>';
+  if(m.notSure.length)h+='<li><b>'+m.notSure.length+'</b> '+(m.notSure.length===1?'question':'questions')+' came back Not sure. Not knowing is a finding, and those rows carry no score.</li>';
+  if(m.goalText)h+='<li>You said you most want to: <b>'+esc(m.goalText)+'</b>.</li>';
+  h+='</ul></div>';
+  var fs=firstStep(m);
+  if(sig.value!==null||m.plan.phases.length){h+='<div class="move"><b>Start here, your first move: '+esc(fs.title)+'</b><br>'+esc(fs.line)+(fs.shows.length?'<br><b>What it will show you:</b><ul style="margin:6px 0">'+fs.shows.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':' ')+esc(fs.then)+'</div>';}
+  else h+='<div class="move"><b>Start here, your first move:</b> nothing sits under the gap line and no count could be made. Find out the answers you marked Not sure, then run the check again.</div>';
+  h+='<div class="tiles">';
+  h+='<div class="tile"><b>'+(sig.orders!==null?fmt(sig.orders):"n/a")+'</b><span>Online orders a year. Your answer: '+esc(sig.typedOrders?"your typed figure":(sig.ordersAnswer||"Not sure"))+'.</span></div>';
+  h+='<div class="tile"><b>'+(sig.rate!==null?pct(sig.rate):"n/a")+'</b><span>Your return rate. Your answer: '+esc(sig.typedRate?"your typed figure":(sig.rateAnswer||"Not sure"))+'.</span></div>';
+  h+='<div class="tile"><b>'+(m.overall!==null?one(m.overall):"n/a")+'</b><span>Average of the four areas out of 10, for context. The verdict uses the weakest, not this.</span></div>';
+  h+='</div>';
+  h+='<div class="seatcard"><h3>Read from your seat: '+esc(seat.label)+'</h3><p>'+esc(seat.read)+'</p><p><b>Who asks you the hard question:</b> '+esc(seat.other)+'</p>'+(m.sector?'<p style="margin-bottom:0">'+esc(SECTOR[m.sector])+'</p>':'')+'</div>';
+  /* The four areas: compact, no bars */
+  h+='<h3 style="margin-top:28px">The four areas</h3><p class="fine">Scores are out of 10. <b>Gap</b> marks an answer under the gap line of '+GAPLINE+', which has its own card in Part 3. <b>n/a</b> means Not sure: no score, never counted as zero.</p><div class="areas">';
+  m.areas.forEach(function(a){
+    var ab=null; if(a.score!==null)BANDS.forEach(function(b){if(a.score>=b.min&&a.score<=b.max)ab=b;});
+    h+='<div class="acard"><div class="ahead"><h4>'+esc(a.name)+'</h4><span class="sc">'+(a.score!==null?one(a.score):'n/a')+'</span></div>';
+    h+='<div class="aband">'+(ab?'Band: '+esc(ab.name):'Not scored')+'</div><p class="awhat">'+esc(a.what)+'</p><div class="anch"><b>A 1 looks like:</b> '+esc(a.low)+'<br><b>A 10 looks like:</b> '+esc(a.high)+'</div>';
+    a.rows.forEach(function(r){
+      var g=isNum(r.score)&&r.score<GAPLINE;
+      h+='<div class="arow"><span class="aans"><small>'+esc(r.question)+'</small>'+esc(r.answer)+'</span><span class="ascore">'+(isNum(r.score)?one(r.score):'n/a')+(g?' <em class="gchip">Gap</em>':'')+'</span></div>';
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+  h+='<p class="handoff">Part 2 turns three of your answers into one count.</p></div></section>';
+
+  /* PART 2 */
+  h+=partHead("p2",2,"The count","This part works in returns. It multiplies three of your answers to count the returns a year that come back with no known root cause, and shows the sum.");
+  if(sig.value!==null){
+    h+='<div class="sum">';
+    h+='<div class="sumrow"><div>We asked how many online orders you ship a year. You answered <b>'+esc(sig.typedOrders?"with a typed figure":sig.ordersAnswer)+'</b>'+(sig.typedOrders?'':', and we use '+fmt(sig.orders)+' as the working figure for that band')+'.</div><b>'+fmt(sig.orders)+'</b></div>';
+    h+='<div class="sumrow"><div>We asked what share of those orders come back. You answered <b>'+esc(sig.typedRate?"with a typed figure":sig.rateAnswer)+'</b>'+(sig.typedRate?'':', and we use '+pct(sig.rate)+' as the working figure')+'. That is '+fmt(sig.returnsYear)+' returns a year.</div><b>× '+pct(sig.rate)+'</b></div>';
+    h+='<div class="sumrow"><div>We asked what you know about why a return came back. You answered <b>'+esc(chosen("reason").text)+'</b>, which we read as this share of returns having no known cause.</div><b>× '+pct(sig.share)+'</b></div>';
+    h+='<div class="sumrow"><div>Returns a year with no known root cause</div><b>= '+fmt(sig.value)+'</b></div></div>';
+    h+='<div class="dark"><div class="fig" id="sigFig">'+fmt(sig.value)+'</div><p style="margin:8px 0 0">returns a year come back with nothing more than a ticked reason. All three figures in that sum are yours.</p></div>';
+    h+='<h3>Levers</h3><p class="fine">These are the answers you gave. Move them and the count, and the chart in Part 4, recompute. There is no assumption of ours in this number, which is the point: you can defend every part of it.</p>';
+    h+='<div class="lever"><label for="levO">Orders a year</label><input type="range" id="levO" min="0" max="'+Math.max(10000,Math.round(sig.orders*2))+'" step="'+(sig.orders>=1000000?10000:sig.orders>=100000?1000:100)+'" value="'+sig.orders+'"><output id="levOo">'+fmt(sig.orders)+'</output></div>';
+    h+='<div class="lever"><label for="levR">Return rate</label><input type="range" id="levR" min="0" max="60" step="1" value="'+Math.round(sig.rate*100)+'"><output id="levRo">'+pct(sig.rate)+'</output></div>';
+    h+='<div class="lever"><label for="levS">Share with no known cause</label><input type="range" id="levS" min="0" max="100" step="5" value="'+Math.round(sig.share*100)+'"><output id="levSo">'+pct(sig.share)+'</output></div>';
+    h+='<button class="btn ghost noprint" id="levReset">Reset to your answers</button>';
+  } else {
+    h+='<div class="box"><h3>No count printed</h3><p style="margin:0">The count needs three answers and '+esc(sig.missing.join(" and "))+' came back Not sure. We will not put a planning figure in its place. Find that out and run the check again, and the count appears here with its sum.</p></div>';
+  }
+  h+='<div class="box"><h3>What is deliberately not in this count</h3><ul><li>Money. What these returns cost you depends on your own shipping, handling and markdown costs, so the count stays a count.</li><li>Returns you have already traced. The count is only the ones that came back with a ticked box and nothing else.</li><li>Store returns of online orders, unless they are in your return rate.</li><li>Whether each return was preventable. Some will not be; you cannot know which until you know why they came back.</li></ul></div>';
+  h+='<p class="handoff">Part 3 takes each answer under the gap line and says what closes it.</p></div></section>';
+
+  /* PART 3 */
+  h+=partHead("p3",3,"The fix map","This part works at the level of single answers. Each answer under the gap line gets one card, worst first, saying why it was flagged, why it hurts and what closes it.");
+  h+='<h3>What Returnalyze offers that bears on these gaps</h3><div class="mods">';
+  SPEC.capabilities.forEach(function(c){h+='<div class="mod"><b>'+esc(c.name)+'</b>'+esc(c.description)+'<div class="cv">Caveat: '+esc(c.caveat)+'</div></div>';});
+  h+='</div>';
+  h+='<div class="hand"><b>Returnalyze\'s own offer.</b> Returnalyze publishes a returns benchmark report and compares return trends against peers. This report does not benchmark you against anyone. It checks whether you can see why your own returns come back.</div>';
+  h+='<div class="hand"><b>Your risk read and what runs today.</b> '+(m.sector?esc(SECTOR[m.sector])+' ':'')+'Nothing here assumes you replace your returns system. Returnalyze does not process returns; it works out why they happen.</div>';
+  h+='<p><b>What counts as a gap:</b> '+esc(SPEC.gap_rule.statement)+'</p>';
+  if(!m.gaps.length)h+='<div class="box"><h3>No gaps</h3><p style="margin:0">Nothing you answered sits under the gap line. That is a strong result, and there is nothing here to sell you.</p></div>';
+  m.gaps.forEach(function(g,i){
+    var own=g.fix.owner==="none"?"Nothing Returnalyze sells: this is a decision for your business":MODULES[g.fix.owner].n;
+    h+='<div class="gap"><span class="gtag">GAP '+(i+1)+' · '+(g.severity==="high"?"under 4":"under the gap line")+'</span><h3>'+esc(g.fix.plan)+'</h3>';
+    if(g.typed)h+='<div class="words">In your own words: "'+esc(g.typed)+'"</div>';
+    h+='<dl class="gf">';
+    h+='<dt>What you told us</dt><dd>'+esc(g.answer)+'</dd>';
+    h+='<dt>In answer to</dt><dd>'+esc(g.question)+'</dd>';
+    h+='<dt>Where this showed up</dt><dd>'+esc(g.area)+'</dd>';
+    h+='<dt>Score</dt><dd>'+one(g.score)+' of 10</dd>';
+    h+='<dt>Why this was flagged</dt><dd>'+esc(g.fix.why_flagged)+'</dd>';
+    h+='<dt>Why it hurts</dt><dd>'+esc(g.fix.hurts)+'</dd>';
+    h+='<dt>The fix</dt><dd>'+esc(g.fix.fix)+'</dd>';
+    h+='<dt>Who or what owns it</dt><dd>'+esc(own)+'</dd>';
+    h+='<dt>Why this closes it</dt><dd>'+esc(g.fix.closes)+'</dd>';
+    h+='<dt>What good looks like</dt><dd>'+esc(g.fix.good)+'</dd></dl></div>';
+  });
+  h+='<p class="handoff">Part 4 puts these into an order you can start on Monday.</p></div></section>';
+
+  /* PART 4 */
+  h+=partHead("p4",4,"The plan","This part works in weeks. It takes up to three areas that hold a gap and orders them over 90 days, by a rule printed below.");
+  if(m.goalText){h+='<div class="box"><h3>Your goal</h3><p style="margin:0">"'+esc(m.goalText)+'"</p>'+(m.goalTyped?'<p style="margin:8px 0 0">In your own words: "'+esc(m.goalTyped)+'"</p>':'')+'</div>';}
+  h+='<p><b>The order rule:</b> moves run from the area holding the worst single answer. One exception: the area your goal points at goes first, if it holds a gap. ';
+  if(m.goal){h+=m.plan.goalFired?'The exception fired here: your goal moved '+esc(areaOf(m.goal).name)+' to the top.':(m.plan.goalHasGap?'Your goal area already holds the worst answer, so the exception was not needed.':'Your goal points at '+esc(areaOf(m.goal).name)+', which holds no gap, so nothing was promoted.');}
+  h+='</p>';
+  if(!m.plan.phases.length){h+='<div class="box"><h3>No plan to print</h3><p style="margin:0">No area holds a gap, so there is no honest plan to give you. We would rather say that than invent one.</p></div>';}
+  m.plan.phases.forEach(function(p,i){
+    var own=p.gap.fix.owner==="none"?"Nothing Returnalyze sells: this is a decision for your business":MODULES[p.gap.fix.owner].n;
+    h+='<div class="phase"><span class="pt">PHASE '+(i+1)+' · WEEKS '+p.weeks[0]+' TO '+p.weeks[1]+'</span><h3 style="margin-top:10px">'+esc(p.gap.fix.plan)+'</h3><p style="margin:4px 0"><b>Area:</b> '+esc(p.area)+' · <b>Delivered by:</b> '+esc(own)+'</p><p style="margin:4px 0">'+esc(p.gap.fix.first)+'</p>'+(sig.value!==null?'<p style="margin:4px 0"><b>Alongside it:</b> '+Math.round(p.share*100)+'% of the counted returns traced to a cause by week '+p.weeks[1]+' (planning assumption).</p>':'')+'<p class="fine" style="margin:6px 0 0">Why it sits here: '+esc(p.why)+'</p></div>';
+  });
+  if(m.plan.later.length)h+='<p>'+esc(m.plan.later.join(" and "))+' also '+(m.plan.later.length===1?'holds':'hold')+' a gap. Not dropped, just later: start it once phase three is running.</p>';
+  if(sig.value!==null&&m.plan.phases.length){
+    h+='<h3>The count over 90 days</h3><p class="fine">Drawn from your own count. The 20%, 50% and 80% steps are our planning assumption, not your number and not a promise.</p><div id="chartHost"></div>';
+  }
+  if(m.plan.phases.length)h+='<div class="move"><b>Start smaller than the plan.</b> '+esc(m.plan.phases[0].gap.fix.first)+'</div>';
+  h+='<p class="handoff">Part 5 shows that every answer you gave did something.</p></div></section>';
+
+  /* PART 5 */
+  h+=partHead("p5",5,"The receipts","This part works one answer at a time. Every question you answered, what you said, and exactly what it changed in this report.");
+  h+='<div class="rc h"><div>Question</div><div>Your answer</div><div>What it changed</div></div>';
+  m.receipts.forEach(function(r){h+='<div class="rc"><div>'+esc(r.question)+'</div><div>'+esc(r.answer)+(r.typed?'<br><i>"'+esc(r.typed)+'"</i>':'')+'</div><div>'+esc(r.effect)+'</div></div>';});
+  h+='<div class="rc"><div>Your name, email and organisation</div><div>Asked last</div><div>Put a name on the front page. Changed nothing else.</div></div>';
+  h+='<p style="font-weight:800;margin-top:18px">Nothing you told us was decorative.</p></div></section>';
+
+  /* APPENDIX */
+  h+='<section class="part" id="apx"><div class="wrap"><div class="plabel">Appendix</div><h2>How to read this report</h2><p class="lede">Written for whoever this was forwarded to.</p><dl class="apx">';
+  var apx=[["The Root Cause Check","A short set of questions about whether a retailer can see why its online returns really come back, and act on it. Built for Returnalyze. It scores, counts and names gaps from the answers alone; nothing is connected or uploaded."],
+  ["Root cause","The reason a return actually happened, such as missing size guidance on the page, a factory cutting to a different spec, or late delivery. Not the box the customer ticked."],
+  ["Ticked reason, or reason code","The option a customer picks when sending something back, such as Wrong size. A starting point, not a cause."],
+  ["The five parts","1 the diagnosis, 2 the count, 3 the fix map, 4 the plan, 5 the receipts."],
+  ["The four areas","What the reason tells you; Data in one place; Who owns returns; Proof it worked."],
+  ["Scoring","Every answer maps to a fixed score out of 10. An area is the average of its answered rows, to one decimal. Not sure scores nothing and is never counted as zero."],
+  ["The verdict and the bands","The verdict follows the weakest area. Under 4: A cost of doing business. 4 to 6: Ticked boxes. 6 to 8: Finding the root cause. 8 or above: Closed loop. A score on a boundary takes the higher band."],
+  ["The gap rule",SPEC.gap_rule.statement],
+  ["The count","Orders a year, multiplied by your return rate, multiplied by the share of returns that come back with only a ticked reason. All three from your answers. Band answers use a working figure that is printed in Part 2."],
+  ["Assumptions","One only: the 20%, 50% and 80% steps in the Part 4 chart. It is labelled where it appears and touches nothing else."],
+  ["Closed loop","Finding why a return happened, fixing it, and measuring what the fix was worth, then starting again."]];
+  apx.forEach(function(a){h+='<dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd>';});
+
+  h+='</dl></div></section>';
+
+  /* RIBBON */
+  var cta={t:fs.cta.t,u:fs.cta.u,s:fs.shows.length?"Three products, one meeting, three honest answers. Returnalyze's own front door.":fs.line};
+  h+='<div class="ribbon"><div class="wrap"><div class="eyebrow">The next step</div><h2>'+esc(fs.title)+'</h2><p style="color:#dfe3e7;margin:0">'+esc(cta.s)+'</p><div class="acts noprint"><a class="btn" href="'+cta.u+'" target="_blank" rel="noopener">'+esc(cta.t)+'</a><button class="btn ghost" id="dlBtn2">Download this report</button><button class="btn ghost" id="mailBtn">Email it</button><button class="btn ghost" id="againBtn">Start again</button></div></div></div>';
+  h+='<div class="foot"><div class="wrap"><p>Every score, count and gap in this report comes from the answers given. Nothing was connected or uploaded, and no money figure, benchmark or industry average is used. Returnalyze capability descriptions come from returnalyze.com.</p><p id="repDeliver">'+esc(deliveryText())+'</p><p><b>RETURNALYZE</b> · Because the best return is the one that never happens · Prepared '+ds+' · Built for Returnalyze</p></div></div>';
+
+  $("reportBody").innerHTML=h;
+  wireReport(m);
+}
+
+function chartSvg(val){
+  var W=720,H=240,pad=46; var pts=[0,4,8,12].map(function(w,i){return {w:w,v:i===0?val:Math.round(val*(1-PLAN_SHARE[i-1]))};});
+  var mx=Math.max(val,1);
+  function X(w){return pad+(W-pad*2)*w/12;} function Y(v){return H-pad-(H-pad*2)*v/mx;}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Returns a year with no known cause, week 0 to week 12">';
+  s+='<line x1="'+pad+'" y1="'+(H-pad)+'" x2="'+(W-pad)+'" y2="'+(H-pad)+'" stroke="#dde3ef" stroke-width="2"/>';
+  var d=pts.map(function(p,i){return (i?"L":"M")+X(p.w)+" "+Y(p.v);}).join(" ");
+  s+='<path d="'+d+'" fill="none" stroke="#232323" stroke-width="4"/>';
+  pts.forEach(function(p){s+='<circle cx="'+X(p.w)+'" cy="'+Y(p.v)+'" r="7" fill="#16181d" stroke="#2850c1" stroke-width="3"/><text x="'+X(p.w)+'" y="'+(Y(p.v)-14)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#232323">'+fmt(p.v)+'</text><text x="'+X(p.w)+'" y="'+(H-pad+24)+'" text-anchor="middle" font-size="14" fill="#5b6470">week '+p.w+'</text>';});
+  return s+'</svg>';
+}
+
+function wireReport(m){
+  var sig=m.signature;
+  function upd(){
+    var O=STATE.lev.O,Rr=STATE.lev.R,S=STATE.lev.S; var v=Math.round(O*Rr/100*S/100);
+    $("levOo").innerHTML=fmt(O); $("levRo").innerHTML=Rr+"%"; $("levSo").innerHTML=S+"%"; $("sigFig").innerHTML=fmt(v);
+    var ch=$("chartHost"); if(ch)ch.innerHTML=chartSvg(v);
+  }
+  if(sig.value!==null){
+    function base(){return {O:sig.orders,R:Math.round(sig.rate*100),S:Math.round(sig.share*100)};}
+    STATE.lev=base();
+    var ch=$("chartHost"); if(ch&&m.plan.phases.length)ch.innerHTML=chartSvg(sig.value);
+    $("levO").addEventListener("input",function(e){STATE.lev.O=+e.target.value;upd();});
+    $("levR").addEventListener("input",function(e){STATE.lev.R=+e.target.value;upd();});
+    $("levS").addEventListener("input",function(e){STATE.lev.S=+e.target.value;upd();});
+    $("levReset").addEventListener("click",function(){STATE.lev=base();$("levO").value=STATE.lev.O;$("levR").value=STATE.lev.R;$("levS").value=STATE.lev.S;$("levOo").innerHTML=fmt(sig.orders);$("levRo").innerHTML=pct(sig.rate);$("levSo").innerHTML=pct(sig.share);$("sigFig").innerHTML=fmt(sig.value);var c2=$("chartHost");if(c2)c2.innerHTML=chartSvg(sig.value);});
+  }
+  $("dlBtn2").addEventListener("click",download);
+  $("againBtn").addEventListener("click",restart);
+  $("mailBtn").addEventListener("click",function(){
+    var b="The Root Cause Check for "+(STATE.lead.org||"")+"\n\nVerdict: "+(m.verdict.band?m.verdict.band.name+" ("+one(m.verdict.basis)+" of 10, weakest area "+m.weakest.name+")":"no verdict")+"\nReturns a year with no known root cause: "+(sig.value!==null?fmt(sig.value):"not counted")+"\nGaps: "+m.gaps.length+"\n\nThe full report is the downloaded file.";
+    window.location.href="mailto:?subject="+encodeURIComponent("Our Root Cause Check")+"&body="+encodeURIComponent(b);
+  });
+  var gos=document.querySelectorAll("#reportBody [data-go]");
+  for(var i=0;i<gos.length;i++){gos[i].addEventListener("click",function(){var t=$(this.getAttribute("data-go"));if(t)t.scrollIntoView({behavior:"smooth",block:"start"});});}
+}
+
+/* ------------------------------------------------------------------ delivery */
+var CONFIG={mode:"file",email:false,storage:"none"};
+function deliveryText(){
+  if(CONFIG.mode==="file")return "Nothing has left your browser. This page is running as a file on your machine, so your answers are kept here and nowhere else.";
+  if(CONFIG.storage==="none")return "Your answers are sent to Returnalyze's copy of this page when you press See my report, but this server has nowhere to keep them, so they are not stored.";
+  return "When you press See my report, your answers and name are sent to the team that runs this page"+(CONFIG.email?" and emailed to them":"")+". Nothing else is collected.";
+}
+function applyDelivery(){var t=deliveryText();$("deliverLine").innerHTML=esc(t);$("homeDeliver").innerHTML=CONFIG.mode==="file"?"Your answers stay in your browser. Nothing is sent anywhere.":"Your answers stay in your browser until you ask for the report.";}
+function loadConfig(){
+  if(window.location.protocol==="file:"||typeof window.fetch!=="function"){applyDelivery();return;}
+  window.fetch("/api/config").then(function(r){return r.json();}).then(function(c){CONFIG={mode:"live",email:!!c.email_enabled,storage:c.storage||"none"};applyDelivery();}).catch(function(){applyDelivery();});
+}
+/* behind the scenes only: an episode angle for Returnalyze's own show, drawn from the answers. Never rendered to the respondent. */
+function episodeAngle(m){
+  var org=STATE.lead.org||"this retailer", sig=m.signature, b=m.verdict.basis, w=m.weakest?m.weakest.id:null;
+  var who=(m.seat==="ops"?"Merchandising, product or operations":"Leadership or ecommerce")+" at "+org+(sig.orders!==null?", about "+fmt(sig.orders)+" online orders a year":"")+(sig.rate!==null?" at a "+pct(sig.rate)+" return rate":"")+".";
+  var topic,fit;
+  if(b!==null&&b>=6){fit="Proof guest: already traces most returns to a cause, so can speak from experience";topic="How "+org+" finds the real reason things come back, and who fixes it";}
+  else{
+    fit=b===null?"Not yet: too many Not sure answers to build an episode on":"Conversation guest: lives with the problem, good for an honest episode on returns as a cost of doing business";
+    topic={reason:"Wrong size is not a reason: what a ticked box hides",joined:"The product page, the factory and the late parcel: where returns really start",owner:"Nobody owns returns: who should, and what changes when someone does",proof:"Proving a returns fix is worth it"}[w]||"Wrong size is not a reason";
+  }
+  return {episode_topic:topic,guest_fit:fit,why_this_guest:who+(m.goalText?" Wants to: "+m.goalText+".":"")};
+}
+
+function leadPayload(m){
+  return {name:((STATE.lead.first||"")+" "+(STATE.lead.last||"")).trim(),org:STATE.lead.org,email:STATE.lead.email,seat:m.seatLabel,
+    verdict:m.verdict.band?m.verdict.band.name:"No verdict",headline:m.signature.value!==null?fmt(m.signature.value)+" returns a year with no known root cause":"Count suppressed",
+    weakest:m.weakest?m.weakest.name:"",weakest_score:m.verdict.basis,overall:m.overall,signature_label:SPEC.signature.label,signature_value:m.signature.value,
+    goal:m.goalText,decider:"",gaps:m.gaps.map(function(g){return {area:g.area,question:g.question,answer:g.answer,score:g.score,severity:g.severity};}),
+    not_sure:m.notSure,answers:m.receipts.map(function(r){return {question:r.question,answer:r.answer,effect:r.effect};}),
+    meta:(function(){var a=episodeAngle(m);return {typed_orders:m.signature.typedOrders?"yes":"no",typed_rate:m.signature.typedRate?"yes":"no",episode_topic:a.episode_topic,guest_fit:a.guest_fit,why_this_guest:a.why_this_guest};})(),
+    fit_band:m.fit.band,fit_points:m.fit.points,fit_reasons:m.fit.reasons,fit_motion:m.fit.motion};
+}
+function sendLead(m){
+  if(CONFIG.mode==="file"||typeof window.fetch!=="function")return;
+  window.fetch("/api/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(leadPayload(m))}).catch(function(){});
+}
+
+/* ------------------------------------------------------------------ flow */
+function show(id){["home","quiz","lead","report"].forEach(function(s){$(s).classList.toggle("hidden",s!==id);});
+  var rep=id==="report"; document.body.classList.toggle("inreport",rep); $("pnav").classList.toggle("hidden",!rep); $("tools").classList.toggle("hidden",!rep);
+  if(window.scrollTo)window.scrollTo(0,0);}
+var TOTAL=QUESTIONS.length+1;
+function renderQ(){
+  var Q=QUESTIONS[STATE.idx]; var n=STATE.idx+1;
+  $("qBar").style.width=Math.round(STATE.idx/TOTAL*100)+"%";
+  $("qCount").innerHTML="Question "+n+" of "+TOTAL;
+  var left=Math.max(1,Math.round((TOTAL-STATE.idx)*0.2)); $("qTime").innerHTML="About "+left+" minute"+(left===1?"":"s")+" left";
+  $("qArea").innerHTML=Q.area?esc(areaOf(Q.area).name):(Q.type==="sizing"?"The count":Q.type==="persona"?"About you":Q.type==="goal"?"Your goal":"Context");
+  $("qPrompt").innerHTML=esc(Q.prompt); $("qHelp").innerHTML=esc(Q.help||"");
+  liveCount();
+  var h=""; Q.options.forEach(function(o,i){var p=STATE.answers[Q.id]===i;h+='<button class="opt'+(isNS(o)?' ns':'')+(p?' picked':'')+'" data-i="'+i+'"><span><span class="kbd">'+(i+1)+'</span>'+esc(o.text)+'</span>'+(p?'<span class="pill">Picked</span>':'')+'</button>';});
+  $("qOpts").innerHTML=h;
+  $("qOwn").value=STATE.typed[Q.id]||"";
+  $("qRule").innerHTML=Q.type==="sizing"?"If you type a figure, the typed figure wins over the band you tapped, because a typed number is a figure rather than a wording.":"If you tap an option and type as well, the tapped option sets the score and the plan order, and your words are what the report quotes.";
+  $("backBtn").style.visibility=STATE.idx>0?"visible":"hidden";
+  var bs=$("qOpts").querySelectorAll(".opt");
+  for(var i=0;i<bs.length;i++){bs[i].addEventListener("click",function(){
+    var k=+this.getAttribute("data-i"); STATE.answers[Q.id]=k; saveTyped(); renderQ();
+    setTimeout(next,380);
+  });}
+}
+function saveTyped(){var Q=QUESTIONS[STATE.idx];if(!Q)return;var v=($("qOwn").value||"").trim();if(v)STATE.typed[Q.id]=v;else delete STATE.typed[Q.id];}
+/* the reader's own count, shown as soon as the three answers behind it exist */
+function liveCount(){
+  var m=buildModel(), s=m.signature, el=$("qLive");
+  if(s.value===null){el.classList.add("hidden");return null;}
+  el.classList.remove("hidden");
+  el.innerHTML='Your count so far: <b>'+fmt(s.value)+'</b> returns a year come back with no known cause, out of '+fmt(s.returnsYear)+'.';
+  return m;
+}
+function next(){saveTyped();if(STATE.idx<QUESTIONS.length-1){STATE.idx++;renderQ();}else{
+  var m=buildModel(),s=m.signature,ll=$("leadLive");
+  if(s.value!==null){ll.classList.remove("hidden");ll.innerHTML='Your count: <b>'+fmt(s.value)+'</b> returns a year with no known cause. Your report, gaps and first step are ready.';}else{ll.classList.add("hidden");}
+  show("lead");}}
+/* keyboard: number keys pick an option, Enter continues */
+document.addEventListener("keydown",function(e){
+  if(!e||$("quiz").classList.contains("hidden"))return;
+  var tg=e.target&&e.target.tagName; if(tg==="TEXTAREA"||tg==="INPUT")return;
+  var n=parseInt(e.key,10), Q=QUESTIONS[STATE.idx];
+  if(n>=1&&Q&&n<=Q.options.length){STATE.answers[Q.id]=n-1;saveTyped();renderQ();setTimeout(next,380);}
+  else if(e.key==="Enter"){cont();}
+});
+function cont(){saveTyped();var Q=QUESTIONS[STATE.idx];if(STATE.answers[Q.id]===undefined&&!STATE.typed[Q.id]){$("qHelp").innerHTML="Tap an option, type, or press Speak it to carry on.";return;}next();}
+function back(){saveTyped();if(STATE.idx>0){STATE.idx--;renderQ();}}
+function finish(){
+  var f=($("fFirst").value||"").trim(),l=($("fLast").value||"").trim(),e=($("fEmail").value||"").trim(),o=($("fOrg").value||"").trim();
+  if(!f||!l||!o){$("leadErr").innerHTML="Please fill in all four fields.";return;}
+  if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(e)){$("leadErr").innerHTML="That email address does not look right.";return;}
+  $("leadErr").innerHTML=""; STATE.lead={first:f,last:l,email:e,org:o};
+  var m=buildModel(); drawReport(m); sendLead(m); show("report");
+}
+function restart(){STATE.answers={};STATE.typed={};STATE.idx=0;STATE.lev={};STATE.lead={};show("home");}
+function download(){
+  try{var html="<!DOCTYPE html>\n"+document.documentElement.outerHTML;var b=new Blob([html],{type:"text/html"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="root-cause-check-report.html";document.body.appendChild(a);a.click();document.body.removeChild(a);}catch(err){}
+}
+
+/* speech */
+var REC=null;
+function speak(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition; var btn=$("speakBtn");
+  if(!SR){btn.innerHTML="Speech not available here";return;}
+  if(REC){REC.stop();return;}
+  REC=new SR(); REC.lang="en-GB"; REC.interimResults=false;
+  btn.classList.add("live"); btn.innerHTML="Listening… tap to stop";
+  REC.onresult=function(ev){var t=ev.results[0][0].transcript;var box=$("qOwn");box.value=(box.value?box.value+" ":"")+t;saveTyped();};
+  REC.onend=function(){REC=null;btn.classList.remove("live");btn.innerHTML="Speak it";};
+  REC.start();
+}
+
+/* ------------------------------------------------------------------ hero */
+var ROWS=["Jeans","Sneakers","Dresses","Jackets","Knitwear"];
+var TICK=["Wrong size","Wrong size","Wrong size","Didn't like it","Not as shown","Changed mind"];
+var CAUSE=["No size guide","Other factory","Bought 2 sizes","Zip quality","Photo colour","Arrived late"];
+var HERO={n:0,pulse:0,narrow:false};
+var REDUCED=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function tracedSet(n){var set={},k=0;for(var c=0;c<8;c++){for(var r=0;r<5;r++){if(k<n)set[r*8+c]=1;k++;}}return set;}
+function rtile(x,y,w,h,traced,idx,flash){
+  var k=idx%6, s='<g>';
+  if(traced){
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="#16181d"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2-2)+'" text-anchor="middle" font-size="'+(h<45?10:11)+'" font-weight="700" fill="#72f5ca">'+CAUSE[k]+'</text>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2+13)+'" text-anchor="middle" font-size="9" fill="#aeb6c6">root cause</text>';
+  } else {
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="#fff" stroke="#9aa1ad" stroke-width="2" stroke-dasharray="5 4" opacity="'+(flash?0.5:1)+'"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2-2)+'" text-anchor="middle" font-size="'+(h<45?10:11)+'" font-weight="700" fill="#5a6070">'+TICK[k]+'</text>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2+13)+'" text-anchor="middle" font-size="9" fill="#9aa1ad">ticked box only</text>';
+  }
+  return s+'</g>';
+}
+function drawHero(){
+  var n=HERO.n, set=tracedSet(n), narrow=(window.innerWidth||1280)<620; HERO.narrow=narrow;
+  var s, left=40-n, flash=HERO.pulse%2===1;
+  var label='Forty returns across five products. '+n+' traced to a root cause, '+left+' with only a ticked reason.';
+  if(!narrow){
+    var W=980,H=430; s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+'">';
+    ROWS.forEach(function(row,ri){
+      var y=10+ri*72, tr=0;
+      s+='<text x="6" y="'+(y+34)+'" font-size="15" font-weight="700" fill="#16181d">'+row+'</text>';
+      for(var c=0;c<8;c++){var id=ri*8+c,on=!!set[id];if(on)tr++;s+=rtile(108+c*96,y,88,58,on,ri*3+c,flash&&!on);}
+      s+='<text x="'+(W-6)+'" y="'+(y+34)+'" text-anchor="end" font-size="13" font-weight="700" fill="'+(tr?"#2850c1":"#5a6070")+'">'+tr+' of 8 traced</text>';
+    });
+    s+='<g transform="translate(108,388)"><rect width="22" height="18" rx="5" fill="#fff" stroke="#9aa1ad" stroke-width="2" stroke-dasharray="4 3"/><text x="30" y="14" font-size="13" fill="#16181d">Dashed outline: ticked reason only, no known cause.</text><rect x="430" width="22" height="18" rx="5" fill="#16181d"/><text x="460" y="14" font-size="13" fill="#16181d">Solid: traced to a root cause you can fix.</text></g>';
+    s+='<text x="108" y="424" font-size="12" fill="#5a6070">Example returns, for illustration.</text>';
+  } else {
+    var W2=360,H2=5*104+92; s='<svg viewBox="0 0 '+W2+' '+H2+'" role="img" aria-label="'+label+'">';
+    ROWS.forEach(function(row,ri){
+      var y=4+ri*104, tr=0, body='';
+      for(var c=0;c<8;c++){var id=ri*8+c,on=!!set[id];if(on)tr++;body+=rtile(2+(c%4)*90,y+20+Math.floor(c/4)*42,84,38,on,ri*3+c,flash&&!on);}
+      s+='<text x="2" y="'+(y+14)+'" font-size="14" font-weight="700" fill="#16181d">'+row+'</text><text x="358" y="'+(y+14)+'" text-anchor="end" font-size="12" font-weight="700" fill="'+(tr?"#2850c1":"#5a6070")+'">'+tr+' of 8 traced</text>'+body;
+    });
+    var ly=8+5*104;
+    s+='<rect x="2" y="'+ly+'" width="20" height="16" rx="4" fill="#fff" stroke="#9aa1ad" stroke-width="2" stroke-dasharray="4 3"/><text x="30" y="'+(ly+13)+'" font-size="12" fill="#16181d">Dashed: ticked reason only.</text>';
+    s+='<rect x="2" y="'+(ly+26)+'" width="20" height="16" rx="4" fill="#16181d"/><text x="30" y="'+(ly+39)+'" font-size="12" fill="#16181d">Solid: root cause found.</text>';
+    s+='<text x="2" y="'+(ly+66)+'" font-size="11" fill="#5a6070">Example returns, for illustration.</text>';
+  }
+  s+='</svg>';
+  $("heroHost").innerHTML=s;
+  $("hBig").innerHTML=String(left); $("hOf").innerHTML="of 40 returns have no known cause"; $("heroVal").innerHTML=String(n);
+  $("hLab").innerHTML=n===0?"Forty returns just came back. All anyone knows is the box each customer ticked.":(n===40?"Every return here is traced to a cause someone can fix.":n+" traced to a cause someone can fix. The other "+left+" are just a ticked box, and nobody can act on them.");
+}
+function heroAnimate(){
+  var target=12, start=null;
+  if(REDUCED){HERO.n=target;$("heroSlide").value=target;drawHero();return;}
+  function step(ts){if(start===null)start=ts;var tt=Math.min(1,(ts-start)/1800);HERO.n=Math.round(target*tt);$("heroSlide").value=HERO.n;drawHero();if(tt<1&&!HERO.touched)window.requestAnimationFrame(step);}
+  setTimeout(function(){window.requestAnimationFrame(step);},500);
+  setTimeout(function pulse(){if(HERO.touched||$("home").classList.contains("hidden")){return;}HERO.pulse++;drawHero();setTimeout(pulse,HERO.pulse%2?500:2600);},3200);
+}
+
+/* ------------------------------------------------------------------ wiring */
+function start(){STATE.idx=0;show("quiz");renderQ();}
+$("startBtn").addEventListener("click",start);
+$("startBtn2").addEventListener("click",start);
+$("continue").addEventListener("click",cont);
+$("backBtn").addEventListener("click",back);
+$("speakBtn").addEventListener("click",speak);
+$("leadBack").addEventListener("click",function(){show("quiz");renderQ();});
+$("seeBtn").addEventListener("click",finish);
+$("dlBtn").addEventListener("click",download);
+$("prBtn").addEventListener("click",function(){window.print();});
+$("againTop").addEventListener("click",restart);
+$("howBtn").addEventListener("click",function(){var f=$("figcard");if(f)f.scrollIntoView({behavior:"smooth",block:"center"});});
+$("homeLink").addEventListener("click",function(e){if(e&&e.preventDefault)e.preventDefault();restart();});
+$("heroSlide").addEventListener("input",function(e){HERO.touched=true;HERO.pulse=0;HERO.n=+e.target.value;drawHero();});
+var navs=document.querySelectorAll("#pnav [data-go]");
+for(var ni=0;ni<navs.length;ni++){navs[ni].addEventListener("click",function(){var t=$(this.getAttribute("data-go"));if(t)t.scrollIntoView({behavior:"smooth",block:"start"});});}
+window.addEventListener("resize",function(){if(HERO.narrow!==((window.innerWidth||1280)<620))drawHero();});
+drawHero(); heroAnimate(); loadConfig();
+
+/* required test hook */
+window.__DIAGNOSTIC__ = {
+  STATE:STATE, QUESTIONS:QUESTIONS, AREAS:AREAS, SEATS:SEATS, BANDS:BANDS, MODULES:MODULES,
+  buildModel:buildModel, drawReport:drawReport, leadPayload:leadPayload, episodeAngle:episodeAngle, fitRead:fitRead, show:show,
+  setAnswer:function(qid,i){STATE.answers[qid]=i;},
+  reset:function(){STATE.answers={};STATE.typed={};STATE.idx=0;STATE.lev={};STATE.lead={};}
+};
+</script>
+</body>
+</html>

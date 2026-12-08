@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: root-cause-check
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: LEAD_TO
+        sync: false
+      - key: LEAD_FROM
+        sync: false
+    disk:
+      name: leads
+      mountPath: /var/data
+      sizeGB: 1
